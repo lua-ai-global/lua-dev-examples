@@ -9,7 +9,7 @@
     "build": "tsc"
   },
   "dependencies": {
-    "lua-cli": "^3.74.0",
+    "lua-cli": "^3.75.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
