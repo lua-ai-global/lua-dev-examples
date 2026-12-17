@@ -115,6 +115,13 @@ When to escalate:
 import { LuaTool, Products, Baskets, Orders } from "lua-cli";
 import { z } from "zod";
 
+/** Formats a total. A missing or invalid one is an error, so a customer never sees "$NaN". */
+function formatUsd(amount: string | number): string {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) throw new Error("The total is missing from the basket or order.");
+  return `$${value.toFixed(2)}`;
+}
+
 // 1. Search Products
 export class SearchProductsTool implements LuaTool {
   name = "search_products";
@@ -253,7 +260,7 @@ export class AddToCartTool implements LuaTool {
           metadata: { source: 'ai_chat' }
         });
     
-    // Add item to basket
+    // Add item to basket. addItem returns the plain stored basket, where `common` is a public field.
     const updated = await Baskets.addItem(basket.toJSON().id, {
       id: input.productId,
       price: product.price,
@@ -265,7 +272,7 @@ export class AddToCartTool implements LuaTool {
       success: true,
       basketId: updated.id,
       itemCount: updated.common.itemCount,
-      subtotal: `$${Number(updated.common.totalAmount).toFixed(2)}`,
+      subtotal: formatUsd(updated.common.totalAmount),
       message: `Added ${input.quantity}x ${product.name} to your cart`
     };
   }
@@ -303,7 +310,7 @@ export class ViewCartTool implements LuaTool {
         sku: item.SKU
       })),
       itemCount: basket.itemCount,
-      total: `$${Number(basket.totalAmount).toFixed(2)}`,
+      total: formatUsd(basket.totalAmount),
       basketId: input.basketId
     };
   }
@@ -327,7 +334,7 @@ export class RemoveFromCartTool implements LuaTool {
     return {
       success: true,
       itemCount: updated.itemCount,
-      total: `$${Number(updated.totalAmount).toFixed(2)}`,
+      total: formatUsd(updated.totalAmount),
       message: "Item removed from cart"
     };
   }
@@ -362,6 +369,9 @@ export class CheckoutTool implements LuaTool {
       };
     }
     
+    // Before the order is placed, so a missing total never leaves an order behind an error
+    const total = formatUsd(basket.totalAmount);
+    
     // Create order
     const order = await Baskets.placeOrder({
       shippingAddress: input.shippingAddress,
@@ -372,7 +382,7 @@ export class CheckoutTool implements LuaTool {
     return {
       success: true,
       orderId: order.toJSON().id,
-      total: `$${Number(basket.totalAmount).toFixed(2)}`,
+      total,
       itemCount: basket.itemCount,
       estimatedDelivery: this.calculateDeliveryDate(),
       message: `Order confirmed! You'll receive a confirmation email at ${input.email}`
@@ -413,7 +423,7 @@ export class TrackOrderTool implements LuaTool {
       orderId: input.orderId,
       status: order.status,
       statusMessage: statusMessages[order.status] || "Unknown status",
-      total: `$${Number(order.totalAmount).toFixed(2)}`,
+      total: formatUsd(order.totalAmount),
       itemCount: order.itemCount,
       estimatedDelivery: order.estimatedDelivery,
       trackingNumber: order.trackingNumber
