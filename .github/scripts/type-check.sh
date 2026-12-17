@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-configs=$(git ls-files '*tsconfig.json')
+configs=$(git ls-files ':(glob)**/tsconfig.json')
 if [ -z "$configs" ]; then
   echo "No tsconfig.json found" >&2
   exit 1
