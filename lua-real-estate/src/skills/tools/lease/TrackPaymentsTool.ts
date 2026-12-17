@@ -1,6 +1,7 @@
 import { LuaTool, Data } from 'lua-cli';
 import { z } from 'zod';
 import { existingLeases, existingPayments } from '../../../data/leases.data';
+import type { Lease } from '../../../types/lease.types';
 import { formatCurrency } from '../../../utils/date.util';
 import { generateId } from '../../../utils/id.util';
 
@@ -24,7 +25,7 @@ export class TrackPaymentsTool implements LuaTool {
         if (!record) {
           return { success: false, error: `Lease ${input.leaseId} not found.` };
         }
-        lease = record.data;
+        lease = record.data as Lease;
       }
 
       // B6: Merge static payments with dynamically recorded payments from Data store

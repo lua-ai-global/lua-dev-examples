@@ -14,5 +14,5 @@
       "@/services/*": ["src/services/*"]
     }
   },
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["dist", "dist-v2", "node_modules"]
 }

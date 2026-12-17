@@ -32,7 +32,7 @@ export class SearchKnowledgeBaseTool implements LuaTool {
         title: entry.title,
         content: entry.content.substring(0, 300) + '...',
         category: entry.category,
-        relevance: `${Math.round(entry.score * 100)}% match`,
+        relevance: entry.score === undefined ? undefined : `${Math.round(entry.score * 100)}% match`,
         url: entry.url
       })),
       count: results.length,
@@ -153,7 +153,7 @@ export class GetTicketStatusTool implements LuaTool {
   }
   
   private getStatusMessage(status: string): string {
-    const messages = {
+    const messages: Record<string, string> = {
       new: "Your ticket is in queue and will be reviewed shortly",
       open: "Our team is currently working on your ticket",
       pending: "Waiting for your response",
