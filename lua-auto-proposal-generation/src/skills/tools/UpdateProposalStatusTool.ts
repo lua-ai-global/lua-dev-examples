@@ -20,7 +20,7 @@ export class UpdateProposalStatusTool implements LuaTool {
     const currentStatus = entry.status as ProposalStatus;
     const validNext = VALID_STATUS_TRANSITIONS[currentStatus];
 
-    if (!validNext || !validNext.includes(input.newStatus)) {
+    if (!validNext || !validNext.includes(input.newStatus as ProposalStatus)) {
       return {
         error: `Invalid transition: "${currentStatus}" -> "${input.newStatus}". Valid transitions from "${currentStatus}": ${validNext?.join(', ') || 'none (terminal state)'}.`,
       };

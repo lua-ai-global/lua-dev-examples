@@ -75,7 +75,7 @@ const ticketFollowUpJob = new LuaJob({
   description: 'Send follow-up messages for open tickets',
   schedule: {
     type: 'cron',
-    pattern: '0 10 * * *'  // Daily at 10 AM
+    expression: '0 10 * * *'  // Daily at 10 AM
   },
   execute: async (job: any) => {
     const tickets = await Data.search('support_tickets', 'status:open', 50);
@@ -173,7 +173,7 @@ export class SearchKnowledgeBaseTool implements LuaTool {
         title: entry.title,
         content: entry.content.substring(0, 300) + '...',
         category: entry.category,
-        relevance: `${Math.round(entry.score * 100)}% match`,
+        relevance: entry.score === undefined ? undefined : `${Math.round(entry.score * 100)}% match`,
         url: entry.url
       })),
       count: results.length,
@@ -294,7 +294,7 @@ export class GetTicketStatusTool implements LuaTool {
   }
   
   private getStatusMessage(status: string): string {
-    const messages = {
+    const messages: Record<string, string> = {
       new: "Your ticket is in queue and will be reviewed shortly",
       open: "Our team is currently working on your ticket",
       pending: "Waiting for your response",

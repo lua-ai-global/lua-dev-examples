@@ -268,7 +268,7 @@ Automate recurring tasks:
 ```typescript
 const job = new LuaJob({
   name: 'daily-followup',
-  schedule: { type: 'cron', pattern: '0 10 * * *' },
+  schedule: { type: 'cron', expression: '0 10 * * *' },
   execute: async (job) => {
     // Run daily at 10 AM
   }

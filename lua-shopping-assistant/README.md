@@ -246,18 +246,15 @@ export class AddToCartTool implements LuaTool {
     }
     
     // Get or create basket
-    let basket;
-    if (input.basketId) {
-      basket = await Baskets.getById(input.basketId);
-    } else {
-      basket = await Baskets.create({
-        currency: 'USD',
-        metadata: { source: 'ai_chat' }
-      });
-    }
+    const basket = input.basketId
+      ? await Baskets.getById(input.basketId)
+      : await Baskets.create({
+          currency: 'USD',
+          metadata: { source: 'ai_chat' }
+        });
     
     // Add item to basket
-    const updated = await Baskets.addItem(basket.id, {
+    const updated = await Baskets.addItem(basket.toJSON().id, {
       id: input.productId,
       price: product.price,
       quantity: input.quantity,
@@ -268,13 +265,20 @@ export class AddToCartTool implements LuaTool {
       success: true,
       basketId: updated.id,
       itemCount: updated.common.itemCount,
-      subtotal: `$${updated.common.totalAmount.toFixed(2)}`,
+      subtotal: `$${Number(updated.common.totalAmount).toFixed(2)}`,
       message: `Added ${input.quantity}x ${product.name} to your cart`
     };
   }
 }
 
 // 5. View Cart
+interface CartItem {
+  id: string;
+  price: number;
+  quantity: number;
+  SKU?: string;
+}
+
 export class ViewCartTool implements LuaTool {
   name = "view_cart";
   description = "View items in the shopping cart";
@@ -291,16 +295,16 @@ export class ViewCartTool implements LuaTool {
     }
     
     return {
-      items: basket.common.items.map(item => ({
+      items: basket.items.map((item: CartItem) => ({
         productId: item.id,
         quantity: item.quantity,
         price: `$${item.price.toFixed(2)}`,
         subtotal: `$${(item.price * item.quantity).toFixed(2)}`,
         sku: item.SKU
       })),
-      itemCount: basket.common.itemCount,
-      total: `$${basket.common.totalAmount.toFixed(2)}`,
-      basketId: basket.id
+      itemCount: basket.itemCount,
+      total: `$${Number(basket.totalAmount).toFixed(2)}`,
+      basketId: input.basketId
     };
   }
 }
@@ -322,8 +326,8 @@ export class RemoveFromCartTool implements LuaTool {
     
     return {
       success: true,
-      itemCount: updated.common.itemCount,
-      total: `$${updated.common.totalAmount.toFixed(2)}`,
+      itemCount: updated.itemCount,
+      total: `$${Number(updated.totalAmount).toFixed(2)}`,
       message: "Item removed from cart"
     };
   }
@@ -351,7 +355,7 @@ export class CheckoutTool implements LuaTool {
   async execute(input: z.infer<typeof this.inputSchema>) {
     const basket = await Baskets.getById(input.basketId);
     
-    if (basket.common.itemCount === 0) {
+    if (basket.itemCount === 0) {
       return {
         success: false,
         message: "Cannot checkout with empty cart"
@@ -367,9 +371,9 @@ export class CheckoutTool implements LuaTool {
     
     return {
       success: true,
-      orderId: order.id,
-      total: `$${basket.common.totalAmount.toFixed(2)}`,
-      itemCount: basket.common.itemCount,
+      orderId: order.toJSON().id,
+      total: `$${Number(basket.totalAmount).toFixed(2)}`,
+      itemCount: basket.itemCount,
       estimatedDelivery: this.calculateDeliveryDate(),
       message: `Order confirmed! You'll receive a confirmation email at ${input.email}`
     };
@@ -398,7 +402,7 @@ export class TrackOrderTool implements LuaTool {
       throw new Error(`Order not found: ${input.orderId}`);
     }
     
-    const statusMessages = {
+    const statusMessages: Record<string, string> = {
       pending: "Your order is being processed",
       confirmed: "Order confirmed and being prepared for shipping",
       fulfilled: "Order delivered!",
@@ -406,13 +410,13 @@ export class TrackOrderTool implements LuaTool {
     };
     
     return {
-      orderId: order.id,
-      status: order.common.status,
-      statusMessage: statusMessages[order.common.status] || "Unknown status",
-      total: `$${order.common.totalAmount.toFixed(2)}`,
-      itemCount: order.common.itemCount,
-      estimatedDelivery: order.data?.estimatedDelivery,
-      trackingNumber: order.data?.trackingNumber
+      orderId: input.orderId,
+      status: order.status,
+      statusMessage: statusMessages[order.status] || "Unknown status",
+      total: `$${Number(order.totalAmount).toFixed(2)}`,
+      itemCount: order.itemCount,
+      estimatedDelivery: order.estimatedDelivery,
+      trackingNumber: order.trackingNumber
     };
   }
 }
@@ -501,7 +505,7 @@ async execute(input) {
     const discount = await validateDiscountCode(input.discountCode);
     await Baskets.updateMetadata(input.basketId, {
       discountCode: input.discountCode,
-      discountAmount: basket.common.totalAmount * discount.percentage
+      discountAmount: Number(basket.totalAmount) * discount.percentage
     });
   }
 }

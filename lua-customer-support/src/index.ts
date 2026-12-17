@@ -54,7 +54,7 @@ const ticketFollowUpJob = new LuaJob({
   description: 'Send follow-up messages for open tickets',
   schedule: {
     type: 'cron',
-    pattern: '0 10 * * *'  // Daily at 10 AM
+    expression: '0 10 * * *'  // Daily at 10 AM
   },
   execute: async (job: any) => {
     const tickets = await Data.search('support_tickets', 'status:open', 50);
