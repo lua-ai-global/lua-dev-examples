@@ -70,6 +70,7 @@ Manage it later with the same API:
 GET    /admin/orgs/:orgId/shared-collections                list them with their access lists
 PUT    /admin/orgs/:orgId/shared-collections/price_book     { "readers": [...], "writers": [...] }  replaces both lists
 DELETE /admin/orgs/:orgId/shared-collections/price_book     ends access at once; an org admin can restore it for 30 days, then the entries are purged
+POST   /admin/orgs/:orgId/shared-collections/price_book/restore   brings a deleted collection back with its entries and access lists
 ```
 
 A change applies to the next `Data.shared` call.
