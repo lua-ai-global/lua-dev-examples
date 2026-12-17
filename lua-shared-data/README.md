@@ -62,14 +62,15 @@ curl -sS -X POST "https://api.heylua.ai/admin/orgs/<<YOUR_ORG_ID>>/shared-collec
 ```
 
 - `name` is unique in the organization: 1 to 128 characters of `A-Z a-z 0-9 _ . -`.
-- `readers` and `writers` are explicit agent ids of the same organization (no `*`). A writer can also read.
+- `readers` and `writers` are agent ids of the same organization, or exactly `["*"]` for every agent of the organization, including agents added later. This example names the agents, so only the pricing desk can write. A writer can also read.
 
 Manage it later with the same API:
 
 ```http
 GET    /admin/orgs/:orgId/shared-collections                list them with their access lists
 PUT    /admin/orgs/:orgId/shared-collections/price_book     { "readers": [...], "writers": [...] }  replaces both lists
-DELETE /admin/orgs/:orgId/shared-collections/price_book     ends access at once and purges the entries
+DELETE /admin/orgs/:orgId/shared-collections/price_book     ends access at once; an org admin can restore it for 30 days, then the entries are purged
+POST   /admin/orgs/:orgId/shared-collections/price_book/restore   brings a deleted collection back with its entries and access lists
 ```
 
 A change applies to the next `Data.shared` call.
